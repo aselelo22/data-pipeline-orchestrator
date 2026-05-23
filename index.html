@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Data Pipeline Orchestrator - DAG-based ETL</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0f0f23 0%, #1a1a2e 100%);
+            color: #e0e0e0;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            text-align: center;
+            padding: 60px 20px;
+            background: linear-gradient(135deg, #30cfd0 0%, #330867 100%);
+            border-radius: 15px;
+            margin-bottom: 40px;
+            box-shadow: 0 10px 40px rgba(48, 207, 208, 0.3);
+        }
+
+        h1 {
+            font-size: 3em;
+            margin-bottom: 15px;
+            color: #ffffff;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .subtitle {
+            font-size: 1.3em;
+            color: #f0f0f0;
+            margin-bottom: 10px;
+        }
+
+        .tagline {
+            font-size: 1em;
+            color: #e0e0e0;
+            opacity: 0.9;
+        }
+
+        .features {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 25px;
+            margin: 40px 0;
+        }
+
+        .feature-card {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 30px;
+            border-radius: 12px;
+            border: 1px solid rgba(48, 207, 208, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        .feature-card:hover {
+            transform: translateY(-5px);
+            border-color: #30cfd0;
+            box-shadow: 0 10px 30px rgba(48, 207, 208, 0.2);
+        }
+
+        .feature-icon {
+            font-size: 2.5em;
+            margin-bottom: 15px;
+        }
+
+        .feature-card h3 {
+            color: #30cfd0;
+            margin-bottom: 12px;
+            font-size: 1.3em;
+        }
+
+        .demo-section {
+            background: rgba(255, 255, 255, 0.03);
+            padding: 40px;
+            border-radius: 12px;
+            margin: 40px 0;
+            border: 1px solid rgba(48, 207, 208, 0.2);
+        }
+
+        .demo-section h2 {
+            color: #30cfd0;
+            margin-bottom: 25px;
+            font-size: 2em;
+            text-align: center;
+        }
+
+        .pipeline-diagram {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+            margin: 30px 0;
+            flex-wrap: wrap;
+        }
+
+        .task-node {
+            background: rgba(48, 207, 208, 0.2);
+            padding: 20px 30px;
+            border-radius: 10px;
+            border: 2px solid #30cfd0;
+            font-weight: 600;
+            min-width: 120px;
+            text-align: center;
+        }
+
+        .arrow {
+            font-size: 2em;
+            color: #30cfd0;
+        }
+
+        .code-block {
+            background: #1a1a2e;
+            padding: 25px;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin: 20px 0;
+            border-left: 4px solid #30cfd0;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+        }
+
+        .code-block code {
+            color: #a8dadc;
+            line-height: 1.8;
+        }
+
+        .execution-log {
+            background: #1a1a2e;
+            padding: 25px;
+            border-radius: 8px;
+            margin: 20px 0;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+        }
+
+        .log-line {
+            margin: 5px 0;
+        }
+
+        .log-success {
+            color: #4ade80;
+        }
+
+        .log-running {
+            color: #60a5fa;
+        }
+
+        .log-header {
+            color: #30cfd0;
+            font-weight: bold;
+        }
+
+        .cta-section {
+            text-align: center;
+            margin: 60px 0;
+        }
+
+        .btn {
+            display: inline-block;
+            padding: 15px 40px;
+            background: linear-gradient(135deg, #30cfd0 0%, #330867 100%);
+            color: white;
+            text-decoration: none;
+            border-radius: 50px;
+            font-size: 1.1em;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 20px rgba(48, 207, 208, 0.4);
+        }
+
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 30px rgba(48, 207, 208, 0.6);
+        }
+
+        footer {
+            text-align: center;
+            padding: 40px 20px;
+            margin-top: 60px;
+            border-top: 1px solid rgba(48, 207, 208, 0.2);
+            color: #888;
+        }
+
+        .mimo-badge {
+            display: inline-block;
+            margin-top: 15px;
+            padding: 8px 20px;
+            background: rgba(48, 207, 208, 0.2);
+            border-radius: 20px;
+            font-size: 0.9em;
+            color: #30cfd0;
+        }
+
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 2em;
+            }
+
+            .pipeline-diagram {
+                flex-direction: column;
+            }
+
+            .arrow {
+                transform: rotate(90deg);
+            }
+
+            .features {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🔄 Data Pipeline Orchestrator</h1>
+            <p class="subtitle">DAG-based ETL with scheduling and monitoring</p>
+            <p class="tagline">Task dependencies • Automatic scheduling • Zero dependencies</p>
+        </header>
+
+        <div class="features">
+            <div class="feature-card">
+                <div class="feature-icon">📊</div>
+                <h3>DAG-based Execution</h3>
+                <p>Define task dependencies as directed acyclic graphs. Automatic execution order.</p>
+            </div>
+
+            <div class="feature-card">
+                <div class="feature-icon">⏰</div>
+                <h3>Automatic Scheduling</h3>
+                <p>Cron-like scheduling for recurring pipelines. Hourly, daily, weekly execution.</p>
+            </div>
+
+            <div class="feature-card">
+                <div class="feature-icon">🔗</div>
+                <h3>Task Dependencies</h3>
+                <p>Automatic dependency resolution. Parallel execution when possible.</p>
+            </div>
+
+            <div class="feature-card">
+                <div class="feature-icon">🛡️</div>
+                <h3>Error Handling</h3>
+                <p>Retry logic, timeout support, graceful failure handling built-in.</p>
+            </div>
+
+            <div class="feature-card">
+                <div class="feature-icon">📈</div>
+                <h3>Monitoring</h3>
+                <p>Execution logs, performance metrics, HTML visualization.</p>
+            </div>
+
+            <div class="feature-card">
+                <div class="feature-icon">🔄</div>
+                <h3>Context Sharing</h3>
+                <p>Pass data between tasks seamlessly. Shared execution context.</p>
+            </div>
+        </div>
+
+        <div class="demo-section">
+            <h2>Pipeline Example</h2>
+            
+            <div class="pipeline-diagram">
+                <div class="task-node">Extract</div>
+                <div class="arrow">→</div>
+                <div class="task-node">Transform</div>
+                <div class="arrow">→</div>
+                <div class="task-node">Validate</div>
+                <div class="arrow">→</div>
+                <div class="task-node">Load</div>
+            </div>
+
+            <h3 style="color: #30cfd0; margin: 30px 0 15px 0;">Define Pipeline</h3>
+            <div class="code-block">
+                <code><span style="color: #888;"># Build ETL pipeline</span><br>
+builder = PipelineBuilder("ETL Pipeline")<br><br>
+builder.add_task(<br>
+&nbsp;&nbsp;&nbsp;&nbsp;'extract',<br>
+&nbsp;&nbsp;&nbsp;&nbsp;'Extract Data',<br>
+&nbsp;&nbsp;&nbsp;&nbsp;extract_data,<br>
+&nbsp;&nbsp;&nbsp;&nbsp;source='database'<br>
+)<br><br>
+builder.add_task(<br>
+&nbsp;&nbsp;&nbsp;&nbsp;'transform',<br>
+&nbsp;&nbsp;&nbsp;&nbsp;'Transform Data',<br>
+&nbsp;&nbsp;&nbsp;&nbsp;transform_data,<br>
+&nbsp;&nbsp;&nbsp;&nbsp;dependencies=['extract'],<br>
+&nbsp;&nbsp;&nbsp;&nbsp;operation='normalize'<br>
+)<br><br>
+builder.add_task(<br>
+&nbsp;&nbsp;&nbsp;&nbsp;'load',<br>
+&nbsp;&nbsp;&nbsp;&nbsp;'Load Data',<br>
+&nbsp;&nbsp;&nbsp;&nbsp;load_data,<br>
+&nbsp;&nbsp;&nbsp;&nbsp;dependencies=['transform'],<br>
+&nbsp;&nbsp;&nbsp;&nbsp;destination='warehouse'<br>
+)<br><br>
+pipeline = builder.build()<br>
+results = pipeline.run()</code>
+            </div>
+
+            <h3 style="color: #30cfd0; margin: 30px 0 15px 0;">Execution Output</h3>
+            <div class="execution-log">
+                <div class="log-line log-header">================================================================================</div>
+                <div class="log-line log-header">PIPELINE: ETL Pipeline</div>
+                <div class="log-line log-header">================================================================================</div>
+                <div class="log-line" style="margin-top: 10px;">Execution order: extract → transform → validate → load</div>
+                <div class="log-line" style="margin-top: 10px;"></div>
+                <div class="log-line log-running">▶ Extract Data - RUNNING...</div>
+                <div class="log-line" style="color: #888;">&nbsp;&nbsp;Extracting data from database...</div>
+                <div class="log-line log-success">✓ Extract Data - SUCCESS (1.02s)</div>
+                <div class="log-line" style="margin-top: 5px;"></div>
+                <div class="log-line log-running">▶ Transform Data - RUNNING...</div>
+                <div class="log-line" style="color: #888;">&nbsp;&nbsp;Transforming data with normalize...</div>
+                <div class="log-line log-success">✓ Transform Data - SUCCESS (1.01s)</div>
+                <div class="log-line" style="margin-top: 5px;"></div>
+                <div class="log-line log-running">▶ Validate Data - RUNNING...</div>
+                <div class="log-line" style="color: #888;">&nbsp;&nbsp;Validating data...</div>
+                <div class="log-line log-success">✓ Validate Data - SUCCESS (0.50s)</div>
+                <div class="log-line" style="margin-top: 5px;"></div>
+                <div class="log-line log-running">▶ Load Data - RUNNING...</div>
+                <div class="log-line" style="color: #888;">&nbsp;&nbsp;Loading data to warehouse...</div>
+                <div class="log-line log-success">✓ Load Data - SUCCESS (1.03s)</div>
+                <div class="log-line" style="margin-top: 10px;"></div>
+                <div class="log-line log-header">SUMMARY:</div>
+                <div class="log-line">&nbsp;&nbsp;Total tasks: 4</div>
+                <div class="log-line log-success">&nbsp;&nbsp;Success: 4</div>
+                <div class="log-line">&nbsp;&nbsp;Failed: 0</div>
+                <div class="log-line">&nbsp;&nbsp;Skipped: 0</div>
+                <div class="log-line">&nbsp;&nbsp;Total duration: 3.56s</div>
+            </div>
+        </div>
+
+        <div class="demo-section">
+            <h2>Complex DAG Example</h2>
+            
+            <div style="text-align: center; margin: 30px 0;">
+                <svg width="600" height="300" viewBox="0 0 600 300" style="max-width: 100%;">
+                    <!-- Nodes -->
+                    <rect x="50" y="50" width="120" height="50" rx="10" fill="rgba(48, 207, 208, 0.2)" stroke="#30cfd0" stroke-width="2"/>
+                    <text x="110" y="80" text-anchor="middle" fill="#e0e0e0" font-size="14">Extract DB</text>
+                    
+                    <rect x="50" y="150" width="120" height="50" rx="10" fill="rgba(48, 207, 208, 0.2)" stroke="#30cfd0" stroke-width="2"/>
+                    <text x="110" y="180" text-anchor="middle" fill="#e0e0e0" font-size="14">Extract API</text>
+                    
+                    <rect x="250" y="50" width="120" height="50" rx="10" fill="rgba(48, 207, 208, 0.2)" stroke="#30cfd0" stroke-width="2"/>
+                    <text x="310" y="80" text-anchor="middle" fill="#e0e0e0" font-size="14">Clean DB</text>
+                    
+                    <rect x="250" y="150" width="120" height="50" rx="10" fill="rgba(48, 207, 208, 0.2)" stroke="#30cfd0" stroke-width="2"/>
+                    <text x="310" y="180" text-anchor="middle" fill="#e0e0e0" font-size="14">Clean API</text>
+                    
+                    <rect x="430" y="100" width="120" height="50" rx="10" fill="rgba(48, 207, 208, 0.2)" stroke="#30cfd0" stroke-width="2"/>
+                    <text x="490" y="130" text-anchor="middle" fill="#e0e0e0" font-size="14">Merge & Load</text>
+                    
+                    <!-- Arrows -->
+                    <line x1="170" y1="75" x2="250" y2="75" stroke="#30cfd0" stroke-width="2" marker-end="url(#arrowhead)"/>
+                    <line x1="170" y1="175" x2="250" y2="175" stroke="#30cfd0" stroke-width="2" marker-end="url(#arrowhead)"/>
+                    <line x1="370" y1="75" x2="430" y2="115" stroke="#30cfd0" stroke-width="2" marker-end="url(#arrowhead)"/>
+                    <line x1="370" y1="175" x2="430" y2="135" stroke="#30cfd0" stroke-width="2" marker-end="url(#arrowhead)"/>
+                    
+                    <defs>
+                        <marker id="arrowhead" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+                            <polygon points="0 0, 10 3, 0 6" fill="#30cfd0"/>
+                        </marker>
+                    </defs>
+                </svg>
+            </div>
+
+            <p style="text-align: center; color: #888; margin-top: 20px;">
+                Parallel extraction → Parallel cleaning → Merge and load
+            </p>
+        </div>
+
+        <div class="demo-section">
+            <h2>Use Cases</h2>
+            <div class="features">
+                <div class="feature-card">
+                    <h3>📊 ETL Pipelines</h3>
+                    <p>Extract, transform, and load data from multiple sources to data warehouses.</p>
+                </div>
+                <div class="feature-card">
+                    <h3>🤖 ML Training</h3>
+                    <p>Orchestrate data preprocessing, model training, evaluation, and deployment.</p>
+                </div>
+                <div class="feature-card">
+                    <h3>✅ Data Quality</h3>
+                    <p>Run validation checks, generate quality reports, alert on issues.</p>
+                </div>
+                <div class="feature-card">
+                    <h3>📈 Analytics</h3>
+                    <p>Schedule recurring analytics jobs, aggregate metrics, generate reports.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="cta-section">
+            <a href="https://github.com" class="btn">View on GitHub</a>
+        </div>
+
+        <footer>
+            <p>&copy; 2024 Data Pipeline Orchestrator. Open source and free to use.</p>
+            <div class="mimo-badge">Powered by MiMo V2.5</div>
+        </footer>
+    </div>
+</body>
+</html>
